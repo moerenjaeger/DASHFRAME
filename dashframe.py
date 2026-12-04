@@ -1,3 +1,10 @@
+### TO-DO ###
+
+# line hitreg
+# adjust intervals
+
+
+
 import pygame
 import math
 import random
@@ -283,45 +290,41 @@ while running:
 
 
 
-        for i in range(len(state.pulse)):
+        for pulse in state.pulse:
 
-            
             # check for warning becoming pulse
 
-            if state.pulse[i].real == False and now >= state.pulse[i].warningLength + state.pulse[i].spawntime:
+            if pulse.real == False and now >= pulse.warningLength + pulse.spawntime:
 
-                state.pulse[i].real = True
-                state.pulse[i].deltaRadius = (min(10, 3 + now // 40000))
+                pulse.real = True
+                pulse.deltaRadius = min(10, 3 + now // 40000)
                 state.lastPulse = now
 
 
             # draw pulse
 
-            if (state.pulse[i].real == False):
+            if (pulse.real == False):
 
-                if now >= state.pulse[i].spawntime + state.pulseSpawnInterval * 0.35:
+                if now >= pulse.spawntime + state.pulseSpawnInterval * 0.35:
                     blinkInterval = 200
                 else:
                     blinkInterval = 400
 
                 if now % blinkInterval < blinkInterval // 2:
-                    pygame.draw.circle(screen, red, (state.pulse[i].pos), 20 , 50)
+                    pygame.draw.circle(screen, red, (pulse.pos), 20 , 50)
                 else:
-                    pygame.draw.circle(screen, dred, (state.pulse[i].pos), 20 , 50)
+                    pygame.draw.circle(screen, dred, (pulse.pos), 20 , 50)
 
             else:
 
-                pygame.draw.circle(screen, white, (state.pulse[i].pos), state.pulse[i].radius, 10)
-                state.pulse[i].radius += state.pulse[i].deltaRadius
+                pygame.draw.circle(screen, white, (pulse.pos), pulse.radius, 10)
+                pulse.radius += pulse.deltaRadius
 
+            # remove unnecessary pulses
 
-        # remove unnecessary pulses
+            if pulse.radius > distance(0 , 0 , width , height):
 
-        if len (state.pulse) > 0:
-
-            if state.pulse[0].radius > distance(0 , 0 , width , height):
-
-                state.pulse.pop(0)
+                state.pulse.remove(pulse)
 
 
 
@@ -329,7 +332,7 @@ while running:
 
         #update Interval
         
-        state.lineSpawnInterval = 1000
+        state.lineSpawnInterval = max(2000, 4000 - now / 30)
 
         # add line
 
@@ -360,94 +363,57 @@ while running:
             state.line[-1].real = False
             state.lastLine = now
 
-        for i in  range(len(state.line)):
+        for line in state.line:
 
             # check for warning becoming line
 
-            if state.line[i].real == False and now >= state.line[i].warningLength + state.line[i].spawntime:
-            
-                state.line[i].real = True
-                state.line[i].deltaPos = (min(10, 3 + now // 40000))
+            if line.real == False and now >= line.warningLength + line.spawntime:
+
+                line.real = True
+                line.deltaPos = min(10, 3 + now // 40000)
                 state.lastLine = now
 
             # draw line
 
-            if (state.line[i].real == False):
-            
-                if now >= state.line[i].spawntime + state.lineSpawnInterval * 0.35:
+            if (line.real == False):
+
+                if now >= line.spawntime + state.lineSpawnInterval * 0.35:
                     blinkInterval = 200
                 else:
                     blinkInterval = 400
 
                 if now % blinkInterval < blinkInterval // 2:
-                    pygame.draw.line(screen , red , state.line[i].pos[0] , state.line[i].pos[1] , 10)
+                    pygame.draw.line(screen , red , line.pos[0] , line.pos[1] , 10)
                 else:
-                    pygame.draw.line(screen , dred , state.line[i].pos[0] , state.line[i].pos[1] , 10)
+                    pygame.draw.line(screen , dred , line.pos[0] , line.pos[1] , 10)
 
             else:
 
-                pygame.draw.line(screen, white, state.line[i].pos[0], state.line[i].pos[1], 10)
+                pygame.draw.line(screen, white, line.pos[0], line.pos[1], 10)
 
-                if state.line[i].startSide == "top":
-                    state.line[i].pos = (state.line[i].pos[0][0] , state.line[i].pos[0][1] - state.line[i].deltaPos) , (state.line[i].pos[1][0] , state.line[i].pos[1][1] - state.line[i].deltaPos)
-                if state.line[i].startSide == "bottom":
-                    state.line[i].pos = (state.line[i].pos[0][0] , state.line[i].pos[0][1] + state.line[i].deltaPos) , (state.line[i].pos[1][0] , state.line[i].pos[1][1] + state.line[i].deltaPos)
-                if state.line[i].startSide == "right":
-                    state.line[i].pos = (state.line[i].pos[0][0] - state.line[i].deltaPos , state.line[i].pos[0][1]) , (state.line[i].pos[1][0] - state.line[i].deltaPos , state.line[i].pos[1][1])
-                if state.line[i].startSide == "left":
-                    state.line[i].pos = (state.line[i].pos[0][0] + state.line[i].deltaPos , state.line[i].pos[0][1]) , (state.line[i].pos[1][0] + state.line[i].deltaPos , state.line[i].pos[1][1])
+                if line.startSide == "top":
+                    line.pos = (line.pos[0][0] , line.pos[0][1] + line.deltaPos) , (line.pos[1][0] , line.pos[1][1] + line.deltaPos)
+                if line.startSide == "bottom":
+                    line.pos = (line.pos[0][0] , line.pos[0][1] - line.deltaPos) , (line.pos[1][0] , line.pos[1][1] - line.deltaPos)
+                if line.startSide == "right":
+                    line.pos = (line.pos[0][0] - line.deltaPos , line.pos[0][1]) , (line.pos[1][0] - line.deltaPos , line.pos[1][1])
+                if line.startSide == "left":
+                    line.pos = (line.pos[0][0] + line.deltaPos , line.pos[0][1]) , (line.pos[1][0] + line.deltaPos , line.pos[1][1])
             
-        # remove unnecessary lines
+            # remove unnecessary lines
         
-        if len (state.line) > 0:
+            if line.startSide == "top" and line.pos[0][1] > height + 100:
+                state.line.remove(line)
 
-            if state.line[0].pos > distance(0 , 0 , width , height):
+            elif line.startSide == "bottom" and line.pos[0][1] < -100:
+                state.line.remove(line)
 
-                state.line.pop(0)
+            elif line.startSide == "right" and line.pos[0][0] < -100:
+                state.line.remove(line)
 
-
-
-        # if now - state.lastLine >= state.lineInterval and now >= state.lineInterval and len(state.lineWarning) > 0:
-
-        #     state.line.append(state.lineWarning[0])
-        #     state.linePos.append(0)
-        #     state.linePosD.append(min(10, 3 + now // 40000))
-        #     state.lineWarning.pop(0)
-        #     state.lastLine = now
-
-
-
-        # remove unnecessary characters
-
-        # if len (state.line) > 0:
-
-        #     if state.linePos[0] > distance(0 , 0 , width , height):
-
-        #         state.line.pop(0)
-        #         state.linePos.pop(0) 
-        #         state.linePosD.pop(0)
-        #         state.lineSide.pop(0)
-
-        # draw line
-
-        # for i in range (len(state.lineWarning)):
-
-        #     if now >= state.lineWarningStart + state.lineInterval * 0.35:
-        #         blinkInterval = 200
-        #     else:
-        #         blinkInterval = 400
-            
-        #     if now % blinkInterval < blinkInterval // 2:
-        #         pygame.draw.line(screen , red , state.lineWarning[i][0] , state.lineWarning[i][1] , 10)
-        #     else:
-        #         pygame.draw.line(screen , dred , state.lineWarning[i][0] , state.lineWarning[i][1] , 10)
-
-
-        # for i in range (len(state.line)):
-
-        #     pygame.draw.line(screen, white, state.line[i][0], state.line[i][1], 10)
-        #     state.linePos[i] += state.linePosD[i]
-
+            elif line.startSide == "left" and line.pos[0][0] > width + 100:
+                state.line.remove(line)
+                
 
 
         ### --- COIN --- ###
