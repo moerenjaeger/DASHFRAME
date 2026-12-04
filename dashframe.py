@@ -71,15 +71,14 @@ class Pulse:
         self.spawntime = 0
         self.warningLength = 0
 
-# class Line:
-#     def __init__(self):
-#         self.lineStart = ""
-#         self.lineWarning = []
-#         self.line = []
-#         self.lineWarningStart = 0
-#         self.linePos = []
-#         self.linePosD = []
-#         self.lineSide = []
+class Line:
+    def __init__(self):
+        self.startSide = ""
+        self.real  = False
+        self.spawntime = 0
+        self.warningLength = 0
+        self.pos = 0
+        self.deltaPos = 0
 
 
 def movement(keys, player):
@@ -284,10 +283,10 @@ while running:
 
 
 
-        for i in range (len(state.pulse)):
+        for i in range(len(state.pulse)):
 
             
-            # add check for warning becoming pulse
+            # check for warning becoming pulse
 
             if state.pulse[i].real == False and now >= state.pulse[i].warningLength + state.pulse[i].spawntime:
 
@@ -330,33 +329,83 @@ while running:
 
         #update Interval
         
-        #state.lineSpawnInterval = 1000
-
-        # warning before line
-
-        # if now - state.lastLine >= state.lineInterval / 2 and now - start >= state.lineInterval / 2 and len (state.lineWarning) < 1:
-
-        #     randomSide = random.choice(["top" , "right" , "bottom" , "left"])
-
-        #     if randomSide == "top":
-        #         state.lineWarning.append(((0 , 5) , (width , 5)))
-        #         state.lineSide.append("top")
-
-        #     if randomSide == "bottom":
-        #         state.lineWarning.append(((0 , height - 5) , (width , height - 5)))
-        #         state.lineSide.append("bottom")
-
-        #     if randomSide == "right":
-        #         state.lineWarning.append(((width - 5 , 0) , (width - 5 , height)))
-        #         state.lineSide.append("right")
-
-        #     if randomSide == "left":
-        #         state.lineWarning.append(((5 , 0) , (5 , height)))
-        #         state.lineSide.append("left")
-    
-        #     state.lineWarningStart = now
+        state.lineSpawnInterval = 1000
 
         # add line
+
+        if now - state.lastLine >= state.lineSpawnInterval and now >= state.lineSpawnInterval:
+
+            state.line.append(Line())
+
+            randomSide = random.choice(["top" , "right" , "bottom" , "left"])
+            
+            if randomSide == "top":
+                state.line[-1].pos = ((0 , 5) , (width , 5))
+                state.line[-1].startSide = ("top")
+
+            if randomSide == "bottom":
+                state.line[-1].pos = ((0 , height - 5) , (width , height - 5))
+                state.line[-1].startSide = ("bottom")
+
+            if randomSide == "right":
+                state.line[-1].pos = ((width - 5 , 0) , (width - 5 , height))
+                state.line[-1].startSide = ("right")
+
+            if randomSide == "left":
+                state.line[-1].pos = ((5 , 0) , (5 , height))
+                state.line[-1].startSide = ("left")
+
+            state.line[-1].spawntime = now
+            state.line[-1].warningLength = state.pulseSpawnInterval / 4
+            state.line[-1].real = False
+            state.lastLine = now
+
+        for i in  range(len(state.line)):
+
+            # check for warning becoming line
+
+            if state.line[i].real == False and now >= state.line[i].warningLength + state.line[i].spawntime:
+            
+                state.line[i].real = True
+                state.line[i].deltaPos = (min(10, 3 + now // 40000))
+                state.lastLine = now
+
+            # draw line
+
+            if (state.line[i].real == False):
+            
+                if now >= state.line[i].spawntime + state.lineSpawnInterval * 0.35:
+                    blinkInterval = 200
+                else:
+                    blinkInterval = 400
+
+                if now % blinkInterval < blinkInterval // 2:
+                    pygame.draw.line(screen , red , state.line[i].pos[0] , state.line[i].pos[1] , 10)
+                else:
+                    pygame.draw.line(screen , dred , state.line[i].pos[0] , state.line[i].pos[1] , 10)
+
+            else:
+
+                pygame.draw.line(screen, white, state.line[i].pos[0], state.line[i].pos[1], 10)
+
+                if state.line[i].startSide == "top":
+                    state.line[i].pos = (state.line[i].pos[0][0] , state.line[i].pos[0][1] - state.line[i].deltaPos) , (state.line[i].pos[1][0] , state.line[i].pos[1][1] - state.line[i].deltaPos)
+                if state.line[i].startSide == "bottom":
+                    state.line[i].pos = (state.line[i].pos[0][0] , state.line[i].pos[0][1] + state.line[i].deltaPos) , (state.line[i].pos[1][0] , state.line[i].pos[1][1] + state.line[i].deltaPos)
+                if state.line[i].startSide == "right":
+                    state.line[i].pos = (state.line[i].pos[0][0] - state.line[i].deltaPos , state.line[i].pos[0][1]) , (state.line[i].pos[1][0] - state.line[i].deltaPos , state.line[i].pos[1][1])
+                if state.line[i].startSide == "left":
+                    state.line[i].pos = (state.line[i].pos[0][0] + state.line[i].deltaPos , state.line[i].pos[0][1]) , (state.line[i].pos[1][0] + state.line[i].deltaPos , state.line[i].pos[1][1])
+            
+        # remove unnecessary lines
+        
+        if len (state.line) > 0:
+
+            if state.line[0].pos > distance(0 , 0 , width , height):
+
+                state.line.pop(0)
+
+
 
         # if now - state.lastLine >= state.lineInterval and now >= state.lineInterval and len(state.lineWarning) > 0:
 
@@ -459,7 +508,7 @@ while running:
 
         # pulse reg
 
-        for i in range (len(state.pulse)):
+        for i in range(len(state.pulse)):
 
             if -10 <= distance(player.x + spriteSize/2 , player.y + spriteSize/2 , state.pulse[i].pos[0] , state.pulse[i].pos[1]) - state.pulse[i].radius <= 10 and player.v == speed:
 
