@@ -145,7 +145,7 @@ def overlay(player):
 
 def distance(x1, y1, x2, y2):
 
-    return abs(math.sqrt((x2 - x1) ** 2 + (y2 - y1) ** 2))
+    return math.sqrt((x2 - x1) ** 2 + (y2 - y1) ** 2)
 
 
 running = True
@@ -330,7 +330,7 @@ while running:
 
             # hitreg
 
-            if distance(player.x + spriteSize/2 , player.y + spriteSize/2 , pulse.pos[0] , pulse.pos[1]) - pulse.radius <= 10 and player.v == speed:
+            if -10 >= distance(player.x + spriteSize/2 , player.y + spriteSize/2 , pulse.pos[0] , pulse.pos[1]) - pulse.radius <= 10 and player.v == speed:
             
                 alive = False
 
@@ -430,10 +430,10 @@ while running:
                 
             # hitreg
 
-            if line.startSide in ("top" , "bottom") and abs(line.pos[0][1] - player.y) < 10:
+            if line.startSide in ("top" , "bottom") and -10 >= line.pos[0][1] - player.y <= 10:
                 alive = False
 
-            elif line.startSide in ("left" , "right") and abs(line.pos[0][0] - player.x) < 10:
+            elif line.startSide in ("left" , "right") and -10 >= line.pos[0][0] - player.x <= 10:
                         alive = False
                 
 
