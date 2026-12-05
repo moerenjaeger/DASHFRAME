@@ -2,6 +2,7 @@
 
 # line hitreg
 # adjust intervals
+# fix small gap in between screen edge and line
 
 
 
@@ -144,7 +145,7 @@ def overlay(player):
 
 def distance(x1, y1, x2, y2):
 
-    return math.sqrt((x2 - x1) ** 2 + (y2 - y1) ** 2)
+    return abs(math.sqrt((x2 - x1) ** 2 + (y2 - y1) ** 2))
 
 
 running = True
@@ -289,7 +290,6 @@ while running:
             state.lastPulse = now
 
 
-
         for pulse in state.pulse:
 
             # check for warning becoming pulse
@@ -320,6 +320,7 @@ while running:
                 pygame.draw.circle(screen, white, (pulse.pos), pulse.radius, 10)
                 pulse.radius += pulse.deltaRadius
 
+
             # remove unnecessary pulses
 
             if pulse.radius > distance(0 , 0 , width , height):
@@ -327,16 +328,25 @@ while running:
                 state.pulse.remove(pulse)
 
 
+            # hitreg
+
+            if distance(player.x + spriteSize/2 , player.y + spriteSize/2 , pulse.pos[0] , pulse.pos[1]) - pulse.radius <= 10 and player.v == speed:
+            
+                alive = False
+
+
 
         ###  --- LINE --- ###
+
 
         #update Interval
         
         state.lineSpawnInterval = max(2000, 4000 - now / 30)
 
-        # add line
 
         if now - state.lastLine >= state.lineSpawnInterval and now >= state.lineSpawnInterval:
+
+            # add line
 
             state.line.append(Line())
 
@@ -363,6 +373,7 @@ while running:
             state.line[-1].real = False
             state.lastLine = now
 
+
         for line in state.line:
 
             # check for warning becoming line
@@ -372,6 +383,7 @@ while running:
                 line.real = True
                 line.deltaPos = min(10, 3 + now // 40000)
                 state.lastLine = now
+
 
             # draw line
 
@@ -393,12 +405,13 @@ while running:
 
                 if line.startSide == "top":
                     line.pos = (line.pos[0][0] , line.pos[0][1] + line.deltaPos) , (line.pos[1][0] , line.pos[1][1] + line.deltaPos)
-                if line.startSide == "bottom":
+                elif line.startSide == "bottom":
                     line.pos = (line.pos[0][0] , line.pos[0][1] - line.deltaPos) , (line.pos[1][0] , line.pos[1][1] - line.deltaPos)
-                if line.startSide == "right":
+                elif line.startSide == "right":
                     line.pos = (line.pos[0][0] - line.deltaPos , line.pos[0][1]) , (line.pos[1][0] - line.deltaPos , line.pos[1][1])
-                if line.startSide == "left":
+                elif line.startSide == "left":
                     line.pos = (line.pos[0][0] + line.deltaPos , line.pos[0][1]) , (line.pos[1][0] + line.deltaPos , line.pos[1][1])
+
             
             # remove unnecessary lines
         
@@ -413,10 +426,19 @@ while running:
 
             elif line.startSide == "left" and line.pos[0][0] > width + 100:
                 state.line.remove(line)
+
+                
+            # hitreg
+
+            if line.startSide in ("top" , "bottom") and abs(line.pos[0][1] - player.y) < 10:
+                alive = False
+
+            elif line.startSide in ("left" , "right") and abs(line.pos[0][0] - player.x) < 10:
+                        alive = False
                 
 
-
         ### --- COIN --- ###
+
 
         # add coin
 
@@ -428,6 +450,20 @@ while running:
         if state.coin != None:
 
             pygame.draw.rect(screen , yellow , [state.coin[0] , state.coin[1] , coinSize , coinSize])
+
+
+        # coin reg
+        
+        if state.coin != None:
+
+            coinRect = pygame.Rect(state.coin[0], state.coin[1], coinSize, coinSize)
+            playerRect = pygame.Rect(player.x, player.y, spriteSize, spriteSize)
+
+            if playerRect.colliderect(coinRect) and player.v == speed:
+
+                state.coin = None
+                state.extraScore += 10
+                state.coinGap = now
 
 
         ### --- SCORE --- ###
@@ -452,35 +488,6 @@ while running:
         for c in score:
             screen.blit(digitImages[c], (scoreStart, height // 9))
             scoreStart += digitImages[c].get_width() + scoreGap
-
-
-
-        ### --- HITREG --- ###
-
-
-        # coin reg
-
-        if state.coin != None:
-
-            coinRect = pygame.Rect(state.coin[0], state.coin[1], coinSize, coinSize)
-            playerRect = pygame.Rect(player.x, player.y, spriteSize, spriteSize)
-
-            if playerRect.colliderect(coinRect) and player.v == speed:
-
-                state.coin = None
-                state.extraScore += 10
-                state.coinGap = now
-                
-
-        # pulse reg
-
-        for i in range(len(state.pulse)):
-
-            if -10 <= distance(player.x + spriteSize/2 , player.y + spriteSize/2 , state.pulse[i].pos[0] , state.pulse[i].pos[1]) - state.pulse[i].radius <= 10 and player.v == speed:
-
-                alive = False
-
-        
 
 
         # updates
